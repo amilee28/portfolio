@@ -93,6 +93,7 @@ function rebuild(){
  }
 }
 async function save(next){
+ if(!manageUnlocked){requestManagePassword();return}
  try{await storedProjects(next)}
  catch{try{localStorage.setItem(key,JSON.stringify(next))}catch{alert('瀏覽器未能儲存，請匯出新版網頁保留改動。')}}
  hideDetail();data=next;rebuild();catalog(true)
@@ -103,7 +104,36 @@ function modal(content,cls=''){
 }
 dlg.onclick=e=>{if(e.target===dlg&& !dlg.matches(':hover'))dlg.close()}
 const close='<button class="close" aria-label="關閉">'+ic('close')+'</button>'
+let manageUnlocked=false
+const manageSalt='59a3906dc512fca79d6fe92e71a4e9fe',manageDigest='2995fd2c48790c74be853acd1e5675edf48012d9a7abf7a4f143abbbdb90a78b'
+const fromHex=h=>Uint8Array.from(h.match(/../g),b=>parseInt(b,16))
+async function verifyManagePassword(password){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:fromHex(manageSalt),iterations:600000},key,256)
+ return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('')===manageDigest
+}
+function requestManagePassword(){
+ modal('<div class="row"><h2>管理作品</h2>'+close+'</div><p class="muted">請輸入管理密碼以繼續。</p><form id="manageUnlock"><label>管理密碼<input id="managePassword" type="password" autocomplete="off" required></label><p class="warn" id="manageError" role="alert" hidden></p><button type="submit" class="action primary">解鎖</button></form>')
+ const unlock=$('manageUnlock'),password=$('managePassword'),error=$('manageError'),button=unlock.querySelector('button')
+ password.focus()
+ unlock.onsubmit=async e=>{
+  e.preventDefault();button.disabled=true;error.hidden=true
+  try{
+   const valid=await verifyManagePassword(password.value);password.value=''
+   if(!dlg.open||$('manageUnlock')!==unlock)return
+   if(valid){manageUnlocked=true;catalog(true);return}
+   error.textContent='密碼不正確，請再試一次。'
+  }catch{
+   if(!dlg.open||$('manageUnlock')!==unlock)return
+   error.textContent='目前無法驗證密碼，請使用支援安全連線的新版瀏覽器。'
+  }
+  error.hidden=false;button.disabled=false;password.focus()
+ }
+}
+dlg.addEventListener('close',()=>{manageUnlocked=false})
 function catalog(edit=false,s=-1){
+ if(edit&&!manageUnlocked){requestManagePassword();return}
+ if(!edit)manageUnlocked=false
  let title=edit?'管理作品':s>=0?slots[s][0]:'作品集'
  modal('<div class="row"><h2>'+title+'</h2>'+close+'</div>'+(edit?'<p class="muted">修改會儲存在此瀏覽器。匯出新版網頁，即可在其他裝置打開更新後的作品集。</p><div class="row"><button class="primary" id="add">'+ic('plus')+'新增作品</button><button id="export">匯出新版網頁 ↓</button></div>':'')+
  data.map(({title,type,slot},i)=>s>=0&&slot!==s?'':'<button class="entry" data-id="'+i+'"><i class="tile" style="--spot:'+slots[slot][2]+'">'+ic(slots[slot][1])+'</i><span>'+esc(title)+'<small>'+esc(type)+' · '+slots[slot][0]+'</small></span>'+ic(edit?'manage':'go')+'</button>').join('')+
@@ -111,12 +141,14 @@ function catalog(edit=false,s=-1){
  dlg.querySelectorAll('.entry').forEach(b=>b.onclick=()=>edit?form(+b.dataset.id):detail(+b.dataset.id))
  $('more').onclick=()=>catalog(!edit&&s<0)
  if(edit){$('add').onclick=()=>form(-1);$('export').onclick=()=>{
+  if(!manageUnlocked){requestManagePassword();return}
   desk?.exportTo(source)
   source.querySelector('#projects').textContent=JSON.stringify(data).replace(/</g,'\\u003c')
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+source.outerHTML],{type:'text/html;charset=utf-8'}));a.download='Lee-Hoi-Ching-'+Date.now()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
  }}
 }
 function form(i){
+ if(!manageUnlocked){requestManagePassword();return}
  const d=data[i]||{title:'',type:'',desc:'',url:'',slot:0}
  modal('<div class="row"><h2>'+(i<0?'新增作品':'編輯作品')+'</h2>'+close+'</div><form id="editor"><label>作品名稱<input name="title" maxlength="60" required value="'+esc(d.title)+'"></label><label>作品類型<input name="type" required maxlength="40" value="'+esc(d.type)+'"></label><label>場景物件<select name="slot">'+slots.map(([t],j)=>'<option value="'+j+'" '+(j===d.slot?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>簡介<textarea name="desc" maxlength="1500">'+esc(d.desc)+'</textarea></label><label>作品網址<input name="url" type="url" pattern="https?://.+" placeholder="https://" '+(!d.pdf&&(d.url||i<0)?'required':'')+' value="'+esc(d.url)+'"></label><button class="action primary">儲存作品</button></form><div class="row"><button id="cancel">取消</button>'+(i>=0?'<button class="warn" id="del">刪除作品</button>':'')+'</div>')
  const photoList=uploader($('editor'),d)
