@@ -1,0 +1,5 @@
+const fs=require('fs'),z=require('zlib'),es=require('esbuild')
+let html=fs.readFileSync('index.html','utf8')
+let js=es.buildSync({jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},entryPoints:['app.js'],minify:true,bundle:true,write:false,legalComments:'inline'}).outputFiles[0].text
+for(let [k,v] of Object.entries({CSS:['StickerPeel','panel'].map(n=>fs.readFileSync(n+'.css','utf8')).join('\n'),GALLERIES:JSON.stringify(Object.fromEntries(['gallery','mascots'].flatMap(dir=>fs.readdirSync(dir).filter(n=>n.endsWith('.webp')).map(n=>[n.slice(0,-5),'data:image/webp;base64,'+fs.readFileSync(dir+'/'+n).toString('base64')])))),MEDIA:JSON.stringify(Object.fromEntries(fs.readdirSync('media').filter(n=>/\.(wav|mp3)$/.test(n)).map(n=>[n,fs.readFileSync('media/'+n).toString('base64')]))),PROJECTS:fs.readFileSync('data.json','utf8'),MODEL:z.gzipSync(fs.readFileSync('scene.glb')).toString('base64'),PDF:JSON.stringify([1,2].map(n=>'data:image/jpeg;base64,'+fs.readFileSync('page-'+n+'.jpg').toString('base64'))),JS:js.replace(/<\/script/gi,'<\\/script')}))html=html.replace('__'+k+'__',()=>v)
+fs.writeFileSync('../index.html',html)
