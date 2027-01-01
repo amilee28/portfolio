@@ -7,6 +7,20 @@ import {soundSystem} from './audio.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 const $=id=>document.getElementById(id),el=$('scene'),marks=$('marks'),dlg=$('panel'),source=document.documentElement.cloneNode(true)
+const rotateHint=$('rotateHint')
+const phonePortrait=matchMedia('(any-pointer:coarse) and (orientation:portrait) and (max-width:540px)')
+function dismissHint(){
+ rotateHint.hidden=true
+ try{sessionStorage.setItem('portfolio.rotateDismissed','1')}catch{}
+}
+if(phonePortrait.matches){
+ rotateHint.hidden=false
+ try{rotateHint.hidden=sessionStorage.getItem('portfolio.rotateDismissed')==='1'}catch{}
+}
+rotateHint.querySelector('button').onclick=dismissHint
+matchMedia('(orientation:landscape)').addEventListener('change',e=>{
+ if(e.matches&&!rotateHint.hidden)dismissHint()
+})
 const icons={
  tags:'M3 4h9l9 9-8 8-10-10z M8 8h.1',manage:'M14 5l5 5M4 15L16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1z',
  list:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -289,22 +303,40 @@ const stars=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMater
 let seeds=Array.from({length:156},()=>[Math.random(),Math.random(),Math.random()])
 let az=.36,alt=.499,aim=az,pitch=alt,focus=new T.Vector3(),to=focus.clone(),elapsed=0
 const clamp=T.MathUtils.clamp
+let widePhone=false,autoZoom=true
+function targetZoom(id){
+ return id<0?1:Math.min(5.15,(cam.right*2)/(id===4?6.9:4.17),cam.top*.51)
+}
 function resize(){
- let side=reading&&panel.offsetWidth<innerWidth-2
- let w=viewW=innerWidth-(side?panel.offsetWidth:0),h=viewH=innerHeight-(reading&&!side?panel.offsetHeight:0),span=Math.max(13.67,(w<600?17.84:20.05)*h/w)
+ const wasWide=widePhone
+ widePhone=getComputedStyle(document.body).getPropertyValue('--phone-landscape').trim()==='1'
+ const phone=widePhone||phonePortrait.matches
+ const side=reading&&panel.offsetWidth<innerWidth-2
+ const w=phone?el.clientWidth:innerWidth-(side?panel.offsetWidth:0)
+ const h=phone?el.clientHeight:innerHeight-(reading&&!side?panel.offsetHeight:0)
+ if(!w||!h)return
+ viewW=w;viewH=h
+ const span=widePhone?Math.max(reading?14.4:12.95,(reading?19.6:20)*h/w):Math.max(13.67,(w<600?17.84:20.05)*h/w)
  portrait=!reading&&matchMedia('(max-width:600px) and (min-height:680px) and (max-aspect-ratio: 2/3)').matches
  cam.left=-span*w/h/2;cam.right=-cam.left;cam.top=span/2;cam.bottom=-span/2
+ if((widePhone||wasWide)&&area>=0&&autoZoom)scale=targetZoom(area)
  renderer.setSize(w,h);uni.height.value=el.height;cam.updateProjectionMatrix()
 }
 window.onresize=relayout=resize;resize()
-function change(f){scale=clamp(scale*f,.68,5.25)}
+if(matchMedia('(any-pointer:coarse)').matches){
+ const observer=new ResizeObserver(()=>{
+  if((widePhone||phonePortrait.matches)&&(viewW!==el.clientWidth||viewH!==el.clientHeight))resize()
+ })
+ observer.observe(el)
+}
+function change(f){autoZoom=false;scale=clamp(scale*f,.68,5.25)}
 $('left').onclick=()=>aim-=Math.PI/5;$('right').onclick=()=>aim+=Math.PI/5
 let flying=0
 fly=id=>{
  area=id;flying=performance.now()+950;cue('pizz')
  aim=Math.round(az/(2*Math.PI))*Math.PI*2+(id<0?.36:id===4?.085:-.09)
  pitch=id<0?.499:id===4?.308:.338
- scale=id<0?1:Math.min(5.15,(cam.right*2)/(id===4?6.9:4.17),cam.top*.51)
+ autoZoom=true;scale=targetZoom(id)
  if(id===4)to.set(1.27,.17,3.5)
  else if(id===2)to.set(-2.34,.36,1.56)
  else to.set(0,0,0)
@@ -391,6 +423,16 @@ function place(){
   p.classList.remove('tiny')
   let w=p.offsetWidth,h=p.offsetHeight,tx=clamp(x,w/2+4,viewW-w/2-4),ty=y-h/2-4
   function overlap(){return used.some(([a,b,d])=>Math.abs(a-tx)<(w+d)/2+3&&Math.abs(b-ty)<h+4)}
+  if(widePhone){
+   // Keep adjacent titles readable even if they project onto the same spot.
+   const origin=tx,baseY=ty
+   for(const [dx,dy] of [[0,0],[0,-1],[1,0],[-1,0],[1.55,0],[-1.55,0],[1,-1],[-1,-1],[0,1],[1,1],[-1,1]]){
+    tx=clamp(origin+dx*w*.42,w/2+4,viewW-w/2-4)
+    ty=clamp(baseY+dy*(h+6),h/2+4,viewH-h/2-5)
+    if(!overlap())break
+   }
+   if(overlap()){tx=origin;ty=baseY}
+  }
   if(overlap()){ty-=h+5;if(overlap()||small&&Math.abs(tx-x)>25){p.classList.add('tiny');w=h=20;ty=y-11;if(overlap())ty=y+11}}
   used.push([tx,ty,w]);p.style.transform='translate('+Math.round(tx-w/2)+'px,'+Math.round(ty-h/2)+'px)'
  }

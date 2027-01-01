@@ -1,6 +1,10 @@
-# Lee Hoi Ching’s Portfolio　07
+# Lee Hoi Ching’s Portfolio
 
-在支援 WebGL 2 的新版 Chrome 開啟 `index.html`。場景、58 張作品預覽、9 張貼紙、兩頁展板與音效都在網頁檔內。連到原作品才需要網絡。
+[線上探索小島](https://amilee28.github.io/portfolio/)
+
+手機建議打橫瀏覽。左邊可以拖曳旋轉、雙指縮放和點選物件，右邊可以捲動閱讀作品。直向也能使用，點 × 即可關閉提示。
+
+離線瀏覽時，在支援 WebGL 2 的新版 Chrome 開啟 `index.html`。場景、58 張作品預覽、9 張貼紙、兩頁展板與音效都在網頁檔內。連到原作品才需要網絡。
 
 ![不如說愛展覽與長椅上的小貓](preview.jpg)
 

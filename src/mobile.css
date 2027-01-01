@@ -1,0 +1,106 @@
+#rotateHint{display:none}
+@media (any-pointer:coarse) and (max-width:540px), (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ html,body{width:100%;height:100%;overflow:clip;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+ body{
+   --safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px);
+   --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);
+ }
+ /* Keep the previous WebGL buffer from widening the page during rotation. */
+ #scene{position:fixed;width:calc(100% - var(--side))!important;height:calc(100dvh - var(--sheet))!important}
+ #marks,#decals{position:fixed;right:var(--side);bottom:var(--sheet);overflow:clip}
+ .pin:before{content:"";position:absolute;inset:-5px -2px}
+ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+ .seal,.decal{touch-action:none}
+ #detail{padding-bottom:calc(20px + var(--safeB))}
+ #collection{max-width:calc(100% - var(--side) - 12px);gap:1px}
+ #collection button{padding:0 8px;white-space:nowrap;font-size:12px;gap:4px}
+ #collection svg{display:none}
+ dialog:not(.full)>.row:first-child{position:sticky;top:-1px;z-index:1;background:var(--paper)}
+ .reading #tips,.inset #tips{display:none}
+}
+@media (any-pointer:coarse) and (max-width:540px) and (orientation:portrait){
+ body:not(.reading):not(.inset) #rotateHint{
+   display:flex;position:fixed;align-items:center;z-index:3;
+   top:calc(max(12px,var(--safeT)) + 59px);left:50%;transform:translateX(-50%);
+   padding:3px 3px 3px 14px;gap:9px;border-radius:28px;
+   color:var(--jade);font-size:13px;font-weight:600;letter-spacing:.025em;white-space:nowrap;
+ }
+ #rotateHint button{width:38px;height:36px;padding:0;color:#547270}
+ #rotateHint button svg{width:17px}
+ #rotateHint>svg{width:24px;height:24px;stroke-width:1.7}
+ @media(prefers-reduced-motion:no-preference){
+   #rotateHint .phone{transform-origin:12px 12px;animation:turn-phone 2.6s ease-in-out 3}
+   @keyframes turn-phone{0%,15%,100%{transform:rotate(0)}45%,80%{transform:rotate(-90deg)}}
+ }
+ .hud header,.reading .hud header{top:max(12px,var(--safeT))}
+ .hud footer,.reading .hud footer{bottom:max(12px,var(--safeB))}
+ .reading .hud footer{bottom:9px}
+ #collection{bottom:max(14px,var(--safeB))}
+ #tickets{bottom:calc(76px + var(--safeB))}
+ #tips{display:none}
+ nav button{padding:0 9px}
+ @media(max-width:374px){.hud,.reading .hud{--gap:9px}nav{gap:4px}nav button{padding:0 6px}h1{font-size:15px}}
+ @media(max-height:540px){body #rotateHint{top:auto!important;bottom:68px}}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ body{--phone-landscape:1;--edgeL:max(12px,var(--safeL));--edgeR:max(12px,var(--safeR));--base:max(8px,var(--safeB))}
+ body.reading{--sheet:0px;--side:clamp(244px,39vw,380px);--edgeR:10px}
+ .hud header,.hud footer,.reading .hud header,.reading .hud footer{display:flex;left:var(--edgeL);right:var(--edgeR)}
+ .hud header,.reading .hud header{top:max(8px,var(--safeT))}
+ .hud footer,.reading .hud footer{bottom:var(--base)}
+ .inset .hud footer,.inset .brand,.reading .brand,.hud .total,#day span{display:none}
+ .reading .hud header,.inset .hud header{justify-content:flex-end}
+ .brand{transform:none;gap:7px}
+ .brand svg{display:block;width:37px;height:37px}
+ .brand h1{font-size:18px}
+ nav,.reading nav{gap:6px}
+ nav button,.reading nav button{padding:0 11px;height:36px;font-size:13px;gap:6px}
+ nav .round,.reading nav .round,#day{width:36px;height:36px;padding:0}
+ .hud nav svg,.hud footer svg{width:18px;height:18px}
+ .dock{padding:2px;gap:0}
+ .dock button,.reading .dock button{width:36px;height:34px}
+ .pin,.reading .pin{height:26px;font-size:11px;padding:0 9px;gap:5px}
+ .pin b{display:none}
+ #collection,.reading #collection{bottom:var(--base);left:calc((100vw - var(--side) + var(--edgeL) - var(--edgeR))/2);padding:3px}
+ #collection button,.reading #collection button{font-size:13px;height:35px;padding:0 12px}
+ #detail{--pad:clamp(13px,2vw,20px);top:0;bottom:0;width:var(--side);height:100dvh;border-radius:0;
+    padding:0 max(var(--pad),var(--safeR)) calc(18px + var(--safeB)) var(--pad)}
+ #detail>.row.strap{height:calc(43px + var(--safeT));padding:var(--safeT) 0 0;gap:8px}
+ .strap .close{width:36px;height:38px}
+ .heading{padding:12px 0;gap:4px}
+ .credit{font-size:11px}
+ #detail h2{font-size:clamp(22px,8cqw,28px)}
+ #detail[data-art=love] h2{font-size:clamp(30px,12cqw,41px)}
+ [data-art=love] .heading{min-height:28cqw;gap:5px}
+ .mainSeal{top:2cqw;width:24cqw}
+ .cast{grid-template-columns:repeat(4,1fr);gap:6px 12px;margin:13px 0 0}
+ .cast .seal{width:min(100%,47px);justify-self:center}
+ .gallery .strip{margin-top:9px}
+ .gallery .reel{width:min(100%,75dvh);margin-inline:auto}
+ .gallery.reposts .reel{width:min(100%,clamp(99px,calc(80dvh - 142px),46dvh))}
+ .gallery.reposts:has(.film button:nth-child(6):last-child){display:grid;grid-template-columns:3fr 2fr;gap:11px;align-items:center;max-width:min(100%,66dvh);margin:auto}
+ .reposts:has(.film button:nth-child(6):last-child) .reel{width:100%}
+ .reposts:has(.film button:nth-child(6):last-child) .strip{margin:0;display:block}
+ .reposts:has(.film button:nth-child(6):last-child) .film{grid-template-columns:repeat(2,1fr);gap:7px}
+ .reposts:has(.film button:nth-child(6):last-child) .arrow{display:none}
+ #detail .copy{margin-top:14px}
+ #detail .end{margin-top:15px;padding-top:10px}
+ dialog{max-height:calc(100dvh - var(--safeT) - var(--safeB) - 16px);padding:12px 20px}
+ dialog h2{font-size:22px}
+ dialog.full{width:calc(100vw - 2 * max(var(--edgeL),var(--safeR)));padding:4px 9px;border-radius:17px}
+ dialog.full .row{padding:0;left:0;top:0;gap:6px}
+ dialog.full .row button{height:36px}
+ dialog.full .row strong{font-size:13px}
+ dialog.full #large:not(.big){max-height:calc(100dvh - var(--safeT) - var(--safeB) - 65px)}
+ @media(max-width:750px){
+   .dock #left,.dock #right,.dock i:first-of-type{display:none}
+   #collection button,.reading #collection button{padding:0 7px;font-size:12px}
+   .brand svg{display:none}
+ }
+ @media(max-height:360px){.reading .dock #left,.reading .dock #right,.reading .dock i:first-of-type{display:none}}
+ @media(max-width:620px){
+   .reading .dock button{width:33px}
+   .reading .pin{font-size:10px;padding:0 6px}
+   .reading #collection button{padding:0 5px;font-size:11px}
+ }
+}
