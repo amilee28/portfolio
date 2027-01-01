@@ -39,7 +39,7 @@ const families=[[1],[0],[6,7],[5],[3,2,4]],familyOf=s=>families.findIndex(g=>g.i
 let desk
 let area=-1, fly=()=>{},relayout=()=>{},viewW=innerWidth,viewH=innerHeight
 const familyTitles=['','','萬物皆紙紮','','不如說愛 展覽']
-const subNames={2:'LOVE-ti',3:'電子書',4:'IG 展覽',6:'互動遊戲',7:'研究展板'}
+const subNames={2:'LOVE-ti',3:'電子書',4:'展覽 IG',6:'互動遊戲',7:'研究展板'}
 let data=JSON.parse($('projects').textContent),key='lhc.ink.1.'+location.pathname
 function storedProjects(payload){
  return new Promise((resolve,reject)=>{
@@ -55,12 +55,25 @@ function storedProjects(payload){
   }
  })
 }
+// Match older browser drafts by project identity, even after deletions or reordering.
+function restoreDrafts(stored){
+ return stored.map(d=>{
+  const original=data.find(p=>p.slot===d.slot && (p.title===d.title || (d.url && p.url===d.url)))
+  if(!original || d.period!==undefined)return d
+  const updated={...d,period:original.period}
+  if(original.ig){
+   if(d.title==='不如說愛 IG')updated.title=original.title
+   updated.desc=d.desc.replace(/^12\/12-20\/12\/2026 逸東酒店(?=\r?\n|$)/,original.desc.split('\n')[0])
+  }
+  return updated
+ })
+}
 async function restore(){
  try{
   const stored=await storedProjects()
-  if(Array.isArray(stored)){data=stored;return}
+  if(Array.isArray(stored)){data=restoreDrafts(stored);return}
  }catch{}
- try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+ try{const drafts=JSON.parse(localStorage.getItem(key));if(Array.isArray(drafts))data=restoreDrafts(drafts)}catch{}
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const sheets=JSON.parse($('sheets').textContent)
@@ -150,7 +163,7 @@ function catalog(edit=false,s=-1){
 function form(i){
  if(!manageUnlocked){requestManagePassword();return}
  const d=data[i]||{title:'',type:'',desc:'',url:'',slot:0}
- modal('<div class="row"><h2>'+(i<0?'新增作品':'編輯作品')+'</h2>'+close+'</div><form id="editor"><label>作品名稱<input name="title" maxlength="60" required value="'+esc(d.title)+'"></label><label>作品類型<input name="type" required maxlength="40" value="'+esc(d.type)+'"></label><label>場景物件<select name="slot">'+slots.map(([t],j)=>'<option value="'+j+'" '+(j===d.slot?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>簡介<textarea name="desc" maxlength="1500">'+esc(d.desc)+'</textarea></label><label>作品網址<input name="url" type="url" pattern="https?://.+" placeholder="https://" '+(!d.pdf&&(d.url||i<0)?'required':'')+' value="'+esc(d.url)+'"></label><button class="action primary">儲存作品</button></form><div class="row"><button id="cancel">取消</button>'+(i>=0?'<button class="warn" id="del">刪除作品</button>':'')+'</div>')
+ modal('<div class="row"><h2>'+(i<0?'新增作品':'編輯作品')+'</h2>'+close+'</div><form id="editor"><label>作品名稱<input name="title" maxlength="60" required value="'+esc(d.title)+'"></label><label>作品類型<input name="type" required maxlength="40" value="'+esc(d.type)+'"></label><label>項目時間<input name="period" maxlength="48" placeholder="Nov 2026 – Dec 2026" value="'+esc(d.period||'')+'"></label><label>場景物件<select name="slot">'+slots.map(([t],j)=>'<option value="'+j+'" '+(j===d.slot?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>簡介<textarea name="desc" maxlength="1500">'+esc(d.desc)+'</textarea></label><label>作品網址<input name="url" type="url" pattern="https?://.+" placeholder="https://" '+(!d.pdf&&(d.url||i<0)?'required':'')+' value="'+esc(d.url)+'"></label><button class="action primary">儲存作品</button></form><div class="row"><button id="cancel">取消</button>'+(i>=0?'<button class="warn" id="del">刪除作品</button>':'')+'</div>')
  const photoList=uploader($('editor'),d)
  $('cancel').onclick=()=>catalog(true)
  if(i>=0)$('del').onclick=()=>{if(confirm('確定刪除「'+d.title+'」？'))save(data.filter((_,j)=>i!==j))}
@@ -187,7 +200,7 @@ function detail(i){
   }
  }
  if(open)copy+='</ul>'
- panel.innerHTML='<div class="row strap"><span class="issue">'+nr+' <i>/</i> '+String(data.length).padStart(2,'0')+'</span><div class="eyebrow">'+slots[d.slot][0]+'</div>'+close+'</div><div class="feature"><div class="heading"><h2>'+name+'</h2><span class="credit">'+esc(d.type)+'</span></div><div id="album"></div></div>'+(pdf?'<div class="spread">'+sheets.map((url,j)=>'<button aria-label="放大展板 '+(j+1)+'"><img src="'+url+'"></button>').join('')+'</div>':'')+'<div class="copy">'+copy+'</div><div class="row end">'+(d.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">開啟作品 <span>↗</span></a>':'<button id="all">作品集</button>')+'<button id="next">下一件 <span>⟶</span></button></div>'
+ panel.innerHTML='<div class="row strap"><span class="issue">'+nr+' <i>/</i> '+String(data.length).padStart(2,'0')+'</span><div class="eyebrow">'+slots[d.slot][0]+'</div>'+close+'</div><div class="feature"><div class="heading"><h2>'+name+'</h2><div class="project-meta"><span class="credit">'+esc(d.type)+'</span>'+(d.period?'<span class="period">'+esc(d.period)+'</span>':'')+'</div></div><div id="album"></div></div>'+(pdf?'<div class="spread">'+sheets.map((url,j)=>'<button aria-label="放大展板 '+(j+1)+'"><img src="'+url+'"></button>').join('')+'</div>':'')+'<div class="copy">'+copy+'</div><div class="row end">'+(d.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">開啟作品 <span>↗</span></a>':'<button id="all">作品集</button>')+'<button id="next">下一件 <span>⟶</span></button></div>'
  panel.hidden=false;reading=true;document.body.classList.add('reading');panel.scrollTop=0
  relayout()
  if(area>=0||scale>1.35)fly(-1)

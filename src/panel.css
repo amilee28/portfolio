@@ -146,3 +146,7 @@ dialog.full .row button{flex:none;padding:0;width:38px}
   .reposts:has(.film button:nth-child(6):last-child) .film{grid-template-columns:repeat(2,1fr);gap:7px}
   .reposts:has(.film button:nth-child(6):last-child) .arrow{display:none}
 }
+
+.project-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 16px}
+.period{font:italic 14px/1.4 Georgia,serif;letter-spacing:.015em;color:#99462d;white-space:nowrap}
+@media(max-width:900px){.period{font-size:12px}}
